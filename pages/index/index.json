@@ -1,0 +1,6 @@
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "动植物百科",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

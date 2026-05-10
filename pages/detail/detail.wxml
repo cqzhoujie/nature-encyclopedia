@@ -1,0 +1,203 @@
+<!-- 详情页 -->
+<view class="page-detail {{showPage ? 'page-detail--show' : ''}}">
+  <!-- 顶部状态栏占位 -->
+  <view style="height: {{statusBarHeight}}px;"></view>
+
+  <!-- 自定义导航栏 -->
+  <view class="detail-nav">
+    <view class="detail-nav__back" bindtap="goBack">
+      <text class="back-arrow">←</text>
+    </view>
+    <view class="detail-nav__title">{{detail.name}}</view>
+    <view class="detail-nav__share">
+      <button class="share-btn" open-type="share">
+        <text class="share-icon">↗</text>
+      </button>
+    </view>
+  </view>
+
+  <block wx:if="{{detail}}">
+    <!-- 头部卡片区域 -->
+    <view class="detail-hero">
+      <view class="detail-hero__bg"></view>
+      <view class="detail-hero__content">
+        <view class="detail-hero__emoji-wrap">
+          <text class="detail-hero__emoji">{{detail.emoji}}</text>
+        </view>
+        <view class="detail-hero__info">
+          <view class="detail-hero__name-row">
+            <text class="detail-hero__name">{{detail.name}}</text>
+            <text class="detail-hero__alias">{{detail.alias}}</text>
+          </view>
+          <view class="detail-hero__badges">
+            <view class="hero-badge hero-badge--{{detail.category}}">
+              {{detail.category === 'animal' ? '🐾 动物' : '🌿 植物'}}
+            </view>
+            <view class="hero-badge hero-badge--status" style="background-color: {{detail.statusColor || '#E6A23C'}};">
+              {{detail.conservationStatus}}
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 基础信息卡片 -->
+    <view class="info-card">
+      <view class="info-card__title">
+        <text class="info-card__icon">📋</text>
+        <text>基本信息</text>
+      </view>
+      <view class="info-grid">
+        <view class="info-grid__item">
+          <text class="info-grid__label">🏠 栖息地</text>
+          <text class="info-grid__value">{{detail.habitat}}</text>
+        </view>
+        <view class="info-grid__item">
+          <text class="info-grid__label">🍽️ 饮食</text>
+          <text class="info-grid__value">{{detail.diet}}</text>
+        </view>
+        <view class="info-grid__item">
+          <text class="info-grid__label">⏳ 寿命</text>
+          <text class="info-grid__value">{{detail.lifespan}}</text>
+        </view>
+        <view class="info-grid__item">
+          <text class="info-grid__label">🏷️ 保护等级</text>
+          <text class="info-grid__value" style="color: {{detail.statusColor || '#E6A23C'}};">{{detail.conservationStatus}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 简介卡片 -->
+    <view class="info-card">
+      <view class="info-card__title">
+        <text class="info-card__icon">📖</text>
+        <text>物种简介</text>
+      </view>
+      <text class="info-card__text">{{detail.description}}</text>
+    </view>
+
+    <!-- 生长过程 -->
+    <view class="info-card" wx:if="{{detail.growthStages}}">
+      <view class="info-card__title">
+        <text class="info-card__icon">🌱</text>
+        <text>生长过程</text>
+        <view class="growth-auto-btn {{growthAutoPlay ? 'growth-auto-btn--active' : ''}}" bindtap="onGrowthAutoPlay">
+          {{growthAutoPlay ? '⏸ 暂停' : '▶ 自动播放'}}
+        </view>
+      </view>
+
+      <!-- 生长时间轴 -->
+      <view class="growth-timeline">
+        <view
+          class="growth-stage {{currentGrowthStage === index ? 'growth-stage--active' : ''}} {{currentGrowthStage > index ? 'growth-stage--passed' : ''}}"
+          wx:for="{{detail.growthStages}}"
+          wx:key="stage"
+          data-index="{{index}}"
+          bindtap="onGrowthStageTap"
+        >
+          <view class="growth-stage__dot">
+            <text class="growth-stage__icon">{{item.icon}}</text>
+          </view>
+          <view class="growth-stage__line" wx:if="{{index < detail.growthStages.length - 1}}"></view>
+          <view class="growth-stage__label">{{item.stage}}</view>
+        </view>
+      </view>
+
+      <!-- 当前阶段详情 -->
+      <view class="growth-detail" wx:if="{{detail.growthStages[currentGrowthStage]}}">
+        <view class="growth-detail__header">
+          <text class="growth-detail__icon">{{detail.growthStages[currentGrowthStage].icon}}</text>
+          <view class="growth-detail__title-group">
+            <text class="growth-detail__stage">{{detail.growthStages[currentGrowthStage].stage}}</text>
+            <text class="growth-detail__age">{{detail.growthStages[currentGrowthStage].age}}</text>
+          </view>
+        </view>
+        <text class="growth-detail__desc">{{detail.growthStages[currentGrowthStage].description}}</text>
+      </view>
+    </view>
+
+    <!-- 趣味知识 -->
+    <view class="info-card" wx:if="{{detail.funFacts}}">
+      <view class="info-card__title">
+        <text class="info-card__icon">💡</text>
+        <text>趣味知识</text>
+      </view>
+      <view class="fun-facts">
+        <view
+          class="fun-fact-item"
+          wx:for="{{detail.funFacts}}"
+          wx:key="index"
+          data-index="{{index}}"
+          bindtap="onFunFactTap"
+        >
+          <view class="fun-fact-item__number">{{index + 1}}</view>
+          <text class="fun-fact-item__text">{{item}}</text>
+          <text class="fun-fact-item__arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 知识典故 -->
+    <view class="info-card" wx:if="{{detail.stories}}">
+      <view class="info-card__title">
+        <text class="info-card__icon">📚</text>
+        <text>知识典故</text>
+      </view>
+      <view class="story-content">
+        <text class="story-text {{showFullStory ? '' : 'story-text--collapsed'}}">{{detail.stories}}</text>
+        <view class="story-toggle" bindtap="toggleStory" wx:if="{{detail.stories.length > 120}}">
+          <text class="story-toggle__text">{{showFullStory ? '收起 ↑' : '展开全文 ↓'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 出处 -->
+    <view class="info-card" wx:if="{{detail.source}}">
+      <view class="info-card__title">
+        <text class="info-card__icon">📑</text>
+        <text>参考出处</text>
+      </view>
+      <text class="source-text">{{detail.source}}</text>
+    </view>
+
+    <!-- 标签 -->
+    <view class="info-card" wx:if="{{detail.tags}}">
+      <view class="info-card__title">
+        <text class="info-card__icon">🏷️</text>
+        <text>相关标签</text>
+      </view>
+      <view class="tag-list">
+        <view class="tag-item" wx:for="{{detail.tags}}" wx:key="*this">{{item}}</view>
+      </view>
+    </view>
+
+    <!-- 底部操作栏 -->
+    <view class="bottom-bar safe-area-bottom">
+      <view class="bottom-bar__action" bindtap="onPlayVoice">
+        <view class="bottom-bar__icon-wrap {{isPlayingVoice ? 'bottom-bar__icon-wrap--active' : ''}}">
+          <text class="bottom-bar__icon">🔊</text>
+        </view>
+        <text class="bottom-bar__label">语音释义</text>
+      </view>
+
+      <view class="bottom-bar__action" bindtap="onLike">
+        <view class="bottom-bar__icon-wrap {{isLiked ? 'bottom-bar__icon-wrap--liked' : ''}}">
+          <text class="bottom-bar__icon">{{isLiked ? '❤️' : '🤍'}}</text>
+        </view>
+        <text class="bottom-bar__label {{isLiked ? 'bottom-bar__label--liked' : ''}}">{{likeCount}}</text>
+      </view>
+
+      <view class="bottom-bar__action">
+        <button class="bottom-bar__share-btn" open-type="share">
+          <view class="bottom-bar__icon-wrap">
+            <text class="bottom-bar__icon">↗️</text>
+          </view>
+          <text class="bottom-bar__label">分享</text>
+        </button>
+      </view>
+    </view>
+
+    <!-- 底部占位 -->
+    <view style="height: 180rpx;"></view>
+  </block>
+</view>

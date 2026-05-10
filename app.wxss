@@ -1,0 +1,155 @@
+/* TDesign 全局样式变量 */
+page {
+  --td-brand-color: #07C160;
+  --td-brand-color-hover: #06AD56;
+  --td-brand-color-active: #059A4C;
+  --td-brand-color-disabled: #95ECB2;
+  --td-brand-color-light: #E8F8EE;
+
+  --td-warning-color: #ED7B2F;
+  --td-error-color: #E34D59;
+  --td-success-color: #2BA471;
+
+  --td-bg-color-page: #F5F5F5;
+  --td-bg-color-container: #FFFFFF;
+  --td-bg-color-secondarycontainer: #F5F5F5;
+
+  --td-text-color-primary: #1A1A1A;
+  --td-text-color-secondary: #666666;
+  --td-text-color-placeholder: #BBBBBB;
+  --td-text-color-disabled: #C0C0C0;
+
+  --td-font-size-link-small: 12px;
+  --td-font-size-link-medium: 14px;
+  --td-font-size-link-large: 16px;
+  --td-font-size-mark-small: 12px;
+  --td-font-size-body-medium: 14px;
+  --td-font-size-title-small: 14px;
+  --td-font-size-title-medium: 16px;
+  --td-font-size-title-large: 20px;
+  --td-font-size-headline-large: 24px;
+
+  --td-radius-small: 4px;
+  --td-radius-default: 6px;
+  --td-radius-medium: 8px;
+  --td-radius-large: 12px;
+  --td-radius-extraLarge: 16px;
+  --td-radius-round: 999px;
+  --td-radius-circle: 50%;
+
+  --td-shadow-1: 0 1px 4px rgba(0, 0, 0, 0.08);
+  --td-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --td-shadow-3: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  --td-spacing-1: 4px;
+  --td-spacing-2: 8px;
+  --td-spacing-3: 12px;
+  --td-spacing-4: 16px;
+  --td-spacing-5: 20px;
+  --td-spacing-6: 24px;
+
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--td-text-color-primary);
+  background-color: var(--td-bg-color-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 适配 iPhone 15 Pro 安全区域 */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* 通用容器 */
+.container {
+  padding: var(--td-spacing-4);
+  box-sizing: border-box;
+}
+
+/* 文字省略 */
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-ellipsis-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Flex 布局 */
+.flex-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+/* 卡片通用样式 */
+.card {
+  background-color: var(--td-bg-color-container);
+  border-radius: var(--td-radius-large);
+  box-shadow: var(--td-shadow-1);
+  overflow: hidden;
+}
+
+/* 动画 */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slideUp {
+  animation: slideUp 0.4s ease-out;
+}
+
+.animate-pulse {
+  animation: pulse 0.3s ease-out;
+}

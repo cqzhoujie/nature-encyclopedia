@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>动植物百科 - 微信小程序预览</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+      background: #1a1a2e; 
+      display: flex; 
+      justify-content: center; 
+      align-items: flex-start; 
+      min-height: 100vh; 
+      padding: 20px;
+    }
+    .phone-frame {
+      width: 393px; 
+      height: 852px; 
+      background: #F5F5F5; 
+      border-radius: 44px; 
+      overflow: hidden; 
+      box-shadow: 0 0 0 12px #2d2d44, 0 0 0 14px #3d3d54, 0 20px 60px rgba(0,0,0,0.5);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; 
+      height: 100%; 
+      overflow: hidden; 
+      position: relative;
+    }
+    /* 状态栏 */
+    .status-bar {
+      height: 54px;
+      background: #07C160;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 32px 8px;
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .status-bar-detail {
+      background: transparent;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+    }
+    /* 页面容器 */
+    .page { 
+      position: absolute; 
+      top: 0; left: 0; 
+      width: 100%; height: 100%; 
+      transition: transform 0.35s ease, opacity 0.35s ease;
+      overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .page::-webkit-scrollbar { display: none; }
+    .page.hidden { 
+      transform: translateX(100%); 
+      opacity: 0; 
+      pointer-events: none;
+    }
+    .page.slide-left {
+      transform: translateX(-30%);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    /* 首页 */
+    .home-page { background: #F5F5F5; padding-bottom: 80px; }
+    .nav-bar {
+      height: 44px;
+      background: #07C160;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .search-section {
+      padding: 8px 16px 12px;
+      background: linear-gradient(180deg, #07C160 0%, #F5F5F5 100%);
+      position: relative;
+    }
+    .search-bar {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.95);
+      border-radius: 20px;
+      padding: 10px 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .search-bar input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      background: transparent;
+      margin-left: 8px;
+    }
+    .search-bar input::placeholder { color: #BBB; }
+    .search-actions { display: flex; gap: 4px; align-items: center; }
+    .search-action-btn {
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; background: #F0F0F0;
+      border: none; cursor: pointer; font-size: 16px;
+      transition: all 0.2s;
+    }
+    .search-action-btn:hover { background: #E0E0E0; }
+    .search-action-btn.recording { background: #FFE0E0; animation: pulse-rec 1s infinite; }
+    @keyframes pulse-rec { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+    .search-clear-btn {
+      width: 20px; height: 20px;
+      display: none; align-items: center; justify-content: center;
+      border-radius: 50%; background: #C0C0C0;
+      cursor: pointer; font-size: 10px; color: white; font-weight: bold;
+      border: none; margin-right: 4px;
+    }
+    .search-clear-btn.show { display: flex; }
+    /* ===== 实时搜索下拉面板 ===== */
+    .search-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 16px; right: 16px;
+      background: white;
+      border-radius: 0 0 16px 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease, opacity 0.2s;
+      opacity: 0;
+      z-index: 100;
+    }
+    .search-dropdown.open {
+      max-height: 520px;
+      overflow-y: auto;
+      opacity: 1;
+    }
+    .search-dropdown::-webkit-scrollbar { width: 3px; }
+    .search-dropdown::-webkit-scrollbar-thumb { background: #D0D0D0; border-radius: 3px; }
+    /* 搜索下拉 - 分类标签 */
+    .dd-section { padding: 12px 14px 8px; }
+    .dd-section + .dd-section { border-top: 1px solid #F5F5F5; }
+    .dd-section-title {
+      font-size: 12px; color: #999; font-weight: 600;
+      margin-bottom: 8px; display: flex; align-items: center; gap: 4px;
+    }
+    .dd-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .dd-tag {
+      padding: 5px 12px; background: #F5F5F5; border-radius: 14px;
+      font-size: 12px; color: #666; cursor: pointer; transition: all 0.15s;
+    }
+    .dd-tag:hover { background: #E8F8EE; color: #07C160; }
+    /* 搜索下拉 - 结果列表 */
+    .dd-result {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; cursor: pointer; transition: background 0.15s;
+    }
+    .dd-result:hover { background: #F9F9F9; }
+    .dd-result:active { background: #F0F0F0; }
+    .dd-result-emoji {
+      width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+      border-radius: 12px; font-size: 24px; flex-shrink: 0;
+    }
+    .dd-result-emoji.animal { background: #FFF5F0; }
+    .dd-result-emoji.plant { background: #F0FFF4; }
+    .dd-result-info { flex: 1; min-width: 0; }
+    .dd-result-name { font-size: 14px; font-weight: 600; color: #1A1A1A; margin-bottom: 2px; }
+    .dd-result-name mark { background: #B5F2D5; color: #07C160; border-radius: 2px; padding: 0 2px; }
+    .dd-result-desc { font-size: 12px; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dd-result-desc mark { background: #B5F2D5; color: #07C160; border-radius: 2px; padding: 0 2px; }
+    .dd-result-badge {
+      font-size: 10px; padding: 2px 8px; border-radius: 8px; color: white; flex-shrink: 0;
+    }
+    .dd-result-arrow { color: #CCC; font-size: 16px; flex-shrink: 0; }
+    /* 搜索下拉 - 搜索历史 */
+    .dd-history-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px; cursor: pointer; transition: background 0.15s;
+    }
+    .dd-history-item:hover { background: #F9F9F9; }
+    .dd-history-icon { font-size: 14px; color: #CCC; }
+    .dd-history-text { flex: 1; font-size: 13px; color: #666; }
+    .dd-history-del {
+      font-size: 12px; color: #CCC; cursor: pointer; padding: 4px;
+    }
+    .dd-history-del:hover { color: #999; }
+    .dd-history-clear {
+      text-align: center; padding: 8px; font-size: 12px; color: #E34D59;
+      cursor: pointer;
+    }
+    .dd-history-clear:hover { text-decoration: underline; }
+    /* 搜索下拉 - 无结果 */
+    .dd-empty {
+      text-align: center; padding: 32px 20px; color: #BBB;
+    }
+    .dd-empty-icon { font-size: 36px; margin-bottom: 8px; }
+    .dd-empty-text { font-size: 14px; margin-bottom: 4px; }
+    .dd-empty-hint { font-size: 12px; color: #CCC; }
+    /* 搜索语音反馈浮层 */
+    .voice-overlay {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 200; color: white;
+    }
+    .voice-overlay.active { display: flex; }
+    .voice-waves { display: flex; align-items: center; gap: 4px; margin-bottom: 20px; }
+    .voice-wave {
+      width: 6px; border-radius: 3px; background: #07C160;
+      animation: wave 1s ease-in-out infinite;
+    }
+    .voice-wave:nth-child(1) { height: 20px; animation-delay: 0s; }
+    .voice-wave:nth-child(2) { height: 40px; animation-delay: 0.1s; }
+    .voice-wave:nth-child(3) { height: 60px; animation-delay: 0.2s; }
+    .voice-wave:nth-child(4) { height: 40px; animation-delay: 0.3s; }
+    .voice-wave:nth-child(5) { height: 20px; animation-delay: 0.4s; }
+    .voice-wave:nth-child(6) { height: 50px; animation-delay: 0.15s; }
+    .voice-wave:nth-child(7) { height: 30px; animation-delay: 0.35s; }
+    @keyframes wave {
+      0%,100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.3); }
+    }
+    .voice-text { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .voice-hint { font-size: 13px; color: rgba(255,255,255,0.7); }
+    .voice-cancel {
+      margin-top: 30px; padding: 10px 32px; border-radius: 24px;
+      background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3);
+      font-size: 14px; cursor: pointer; transition: background 0.2s;
+    }
+    .voice-cancel:hover { background: rgba(255,255,255,0.25); }
+    /* 搜索结果面板（替换卡片列表） */
+    .search-results-panel {
+      display: none; padding: 8px 16px 16px;
+    }
+    .search-results-panel.active { display: block; }
+    .sr-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .sr-count { font-size: 13px; color: #999; }
+    .sr-clear { font-size: 13px; color: #07C160; cursor: pointer; }
+    .sr-card {
+      background: white; border-radius: 14px; margin-bottom: 12px;
+      overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      cursor: pointer; transition: transform 0.2s;
+    }
+    .sr-card:active { transform: scale(0.98); }
+    .sr-card-body { padding: 14px; }
+    .sr-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .sr-card-emoji {
+      width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+      border-radius: 14px; font-size: 26px;
+    }
+    .sr-card-emoji.animal { background: #FFF5F0; }
+    .sr-card-emoji.plant { background: #F0FFF4; }
+    .sr-card-titles { flex: 1; }
+    .sr-card-name { font-size: 16px; font-weight: 700; color: #1A1A1A; display: flex; align-items: center; gap: 6px; }
+    .sr-card-name mark { background: #B5F2D5; color: #07C160; border-radius: 2px; padding: 0 2px; }
+    .sr-card-alias { font-size: 12px; color: #999; }
+    .sr-card-summary { font-size: 13px; color: #666; line-height: 1.5; margin-bottom: 8px; }
+    .sr-card-summary mark { background: #B5F2D5; color: #07C160; border-radius: 2px; padding: 0 2px; }
+    .sr-card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sr-card-tag { padding: 2px 8px; border-radius: 4px; font-size: 11px; color: #07C160; background: #E8F8EE; }
+    .sr-card-status { padding: 2px 8px; border-radius: 4px; font-size: 11px; color: white; }
+    .sr-card-match {
+      margin-top: 10px; padding: 10px 12px; background: #FFFBF0; border-radius: 10px;
+      border: 1px solid #FFF0D0;
+    }
+    .sr-card-match-label { font-size: 11px; color: #ED7B2F; font-weight: 600; margin-bottom: 4px; }
+    .sr-card-match-text { font-size: 12px; color: #666; line-height: 1.6; }
+    .sr-card-match-text mark { background: #FFE0A0; color: #D48806; border-radius: 2px; padding: 0 2px; }
+    /* 热门搜索 */
+    .hot-section {
+      padding: 12px 16px;
+      background: white;
+      margin: 0 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      margin-bottom: 12px;
+    }
+    .hot-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 4px; }
+    .hot-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hot-tag {
+      padding: 6px 14px; background: #F5F5F5; border-radius: 16px;
+      font-size: 12px; color: #666; cursor: pointer; transition: all 0.2s;
+    }
+    .hot-tag:hover { background: #E8F8EE; color: #07C160; }
+    /* 分类栏 */
+    .category-bar {
+      display: flex; gap: 8px; padding: 10px 16px;
+      overflow-x: auto; white-space: nowrap;
+    }
+    .category-bar::-webkit-scrollbar { display: none; }
+    .category-item {
+      padding: 8px 16px; border-radius: 20px; font-size: 13px;
+      background: white; color: #666; cursor: pointer; flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04); transition: all 0.25s;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .category-item.active { background: #07C160; color: white; box-shadow: 0 2px 8px rgba(7,193,96,0.3); }
+    /* 卡片列表 */
+    .card-list { padding: 4px 16px 16px; }
+    .card {
+      background: white; border-radius: 16px; margin-bottom: 14px;
+      overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+      cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .card:active { transform: scale(0.98); }
+    .card-header {
+      height: 100px; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .card-emoji-wrap {
+      width: 80px; height: 80px; display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; background: linear-gradient(135deg, #F0FFF4, #E8F8EE);
+      box-shadow: 0 4px 16px rgba(7,193,96,0.15);
+    }
+    .card-emoji { font-size: 42px; }
+    .card-badge {
+      position: absolute; top: 8px; padding: 3px 10px; border-radius: 10px;
+      font-size: 11px; color: white; font-weight: 500;
+    }
+    .card-badge.animal { left: 8px; background: linear-gradient(135deg, #FF9A5C, #FF6B3D); }
+    .card-badge.plant { left: 8px; background: linear-gradient(135deg, #5DC78E, #2BA471); }
+    .card-badge.status { right: 8px; }
+    .card-body { padding: 14px 16px; }
+    .card-title-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .card-name { font-size: 17px; font-weight: 700; color: #1A1A1A; }
+    .card-alias { font-size: 12px; color: #999; }
+    .card-summary { font-size: 13px; color: #666; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .card-tag { padding: 2px 8px; border-radius: 4px; font-size: 11px; color: #07C160; background: #E8F8EE; }
+    .card-footer { display: flex; gap: 16px; padding-top: 10px; border-top: 1px solid #F0F0F0; }
+    .card-stat { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #999; }
+    /* TabBar */
+    .tab-bar {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 70px; padding-bottom: 10px;
+      background: white; border-top: 1px solid #F0F0F0;
+      display: flex; justify-content: space-around; align-items: center;
+      z-index: 50;
+    }
+    .tab-item { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font-size: 10px; color: #999; }
+    .tab-item.active { color: #07C160; }
+    .tab-icon { font-size: 22px; }
+    .tab-label { font-size: 10px; }
+    /* 详情页 */
+    .detail-page { background: #F5F5F5; padding-bottom: 100px; }
+    .detail-nav {
+      height: 44px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; background: rgba(255,255,255,0.95); backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0,0,0,0.05); z-index: 10; position: relative;
+    }
+    .nav-back { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #F5F5F5; cursor: pointer; font-size: 18px; }
+    .nav-title { font-size: 16px; font-weight: 600; color: #1A1A1A; }
+    .nav-share { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #F5F5F5; cursor: pointer; font-size: 16px; }
+    .detail-hero { padding: 24px 16px; position: relative; overflow: hidden; }
+    .detail-hero-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, #07C160 0%, #06AD56 50%, #059A4C 100%); border-radius: 0 0 24px 24px; }
+    .detail-hero-content { position: relative; display: flex; align-items: center; gap: 16px; }
+    .detail-emoji-wrap { width: 90px; height: 90px; display: flex; align-items: center; justify-content: center; border-radius: 20px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+    .detail-emoji { font-size: 50px; }
+    .detail-info { flex: 1; }
+    .detail-name-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .detail-name { font-size: 24px; font-weight: 800; color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+    .detail-alias { font-size: 13px; color: rgba(255,255,255,0.8); }
+    .detail-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .detail-badge { padding: 4px 12px; border-radius: 12px; font-size: 11px; color: white; font-weight: 500; }
+    .detail-badge.animal { background: rgba(255,107,61,0.9); }
+    .detail-badge.plant { background: rgba(43,164,113,0.9); }
+    .detail-badge.status { background: rgba(0,0,0,0.3); }
+    .info-card { margin: 12px 12px 0; padding: 14px; background: white; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .info-card-title { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: #1A1A1A; margin-bottom: 12px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .info-item { padding: 12px; background: #F9F9F9; border-radius: 10px; }
+    .info-label { display: block; font-size: 12px; color: #999; margin-bottom: 4px; }
+    .info-value { display: block; font-size: 13px; color: #1A1A1A; font-weight: 500; line-height: 1.4; }
+    .info-text { font-size: 14px; color: #666; line-height: 1.8; }
+    .growth-timeline { display: flex; justify-content: space-between; padding: 0 8px; margin-bottom: 16px; }
+    .growth-stage { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; cursor: pointer; }
+    .growth-dot { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #F0F0F0; border: 2px solid #E0E0E0; transition: all 0.3s; z-index: 2; font-size: 20px; }
+    .growth-stage.active .growth-dot { background: #E8F8EE; border-color: #07C160; transform: scale(1.15); box-shadow: 0 2px 10px rgba(7,193,96,0.3); }
+    .growth-stage.passed .growth-dot { background: #07C160; border-color: #07C160; }
+    .growth-line { position: absolute; top: 20px; left: 50%; right: -50%; height: 2px; background: #E0E0E0; z-index: 1; }
+    .growth-stage.passed .growth-line { background: #07C160; }
+    .growth-label { font-size: 11px; color: #999; margin-top: 6px; text-align: center; max-width: 70px; }
+    .growth-stage.active .growth-label { color: #07C160; font-weight: 600; }
+    .growth-stage.passed .growth-label { color: #666; }
+    .growth-detail { padding: 14px; background: linear-gradient(135deg, #F0FFF4, #E8F8EE); border-radius: 12px; border: 1px solid rgba(7,193,96,0.1); }
+    .growth-detail-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .growth-detail-icon { font-size: 28px; }
+    .growth-detail-stage { font-size: 15px; font-weight: 700; color: #1A1A1A; }
+    .growth-detail-age { font-size: 12px; color: #07C160; font-weight: 500; }
+    .growth-detail-desc { font-size: 14px; color: #333; line-height: 1.8; }
+    .fun-fact { display: flex; align-items: flex-start; gap: 10px; padding: 12px; background: #FFF8F0; border-radius: 10px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+    .fun-fact:hover { background: #FFF0E0; }
+    .fun-fact-num { min-width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(135deg, #FF9A5C, #FF6B3D); color: white; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .fun-fact-text { flex: 1; font-size: 13px; color: #666; line-height: 1.6; }
+    .story-text { font-size: 14px; color: #666; line-height: 1.9; }
+    .bottom-bar {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      display: flex; align-items: center; justify-content: space-around;
+      height: 70px; padding: 8px 16px;
+      background: rgba(255,255,255,0.98); backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(0,0,0,0.05);
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.04); z-index: 50;
+    }
+    .bottom-action { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .bottom-icon-wrap { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #F5F5F5; transition: all 0.3s; font-size: 20px; }
+    .bottom-icon-wrap.liked { background: #FFF0F0; }
+    .bottom-label { font-size: 10px; color: #999; }
+    .bottom-label.liked { color: #E34D59; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-item { padding: 6px 14px; border-radius: 14px; font-size: 12px; color: #07C160; background: #E8F8EE; border: 1px solid rgba(7,193,96,0.2); }
+    .source-text { font-size: 13px; color: #999; font-style: italic; line-height: 1.6; }
+    .project-info { max-width: 400px; margin-left: 40px; color: #ccc; }
+    .project-info h2 { color: #07C160; font-size: 24px; margin-bottom: 16px; }
+    .project-info p { font-size: 14px; line-height: 1.8; margin-bottom: 12px; color: #aaa; }
+    .project-info ul { list-style: none; padding: 0; }
+    .project-info li { padding: 6px 0; font-size: 13px; color: #999; }
+    .project-info li::before { content: '✓ '; color: #07C160; font-weight: bold; }
+    @media (max-width: 900px) {
+      body { flex-direction: column; align-items: center; }
+      .project-info { margin: 20px 0 0 0; text-align: center; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <!-- 首页 -->
+      <div class="page home-page" id="homePage">
+        <div class="status-bar"><span>9:41</span><span>📶 🔋</span></div>
+        <div class="nav-bar">🌿 动植物百科</div>
+        <div class="search-section">
+          <div class="search-bar">
+            <span>🔍</span>
+            <input type="text" placeholder="搜索动植物名称、别名、知识..." id="searchInput" 
+                   oninput="handleSearch(this.value)" onfocus="handleSearchFocus()" onblur="handleSearchBlur()" autocomplete="off">
+            <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">✕</button>
+            <div class="search-actions">
+              <button class="search-action-btn" id="voiceBtn" onclick="startVoiceSearch()" title="语音搜索">🎤</button>
+              <button class="search-action-btn" onclick="startImageSearch()" title="图片搜索">📷</button>
+            </div>
+          </div>
+          <!-- 实时搜索下拉面板 -->
+          <div class="search-dropdown" id="searchDropdown"></div>
+        </div>
+        <div class="hot-section" id="hotSection">
+          <div class="hot-title">🔥 热门搜索</div>
+          <div class="hot-tags" id="hotTags"></div>
+        </div>
+        <div class="category-bar" id="categoryBar"></div>
+        <!-- 默认卡片列表 -->
+        <div class="card-list" id="cardList"></div>
+        <!-- 搜索结果面板 -->
+        <div class="search-results-panel" id="searchResultsPanel"></div>
+        <!-- 语音识别浮层 -->
+        <div class="voice-overlay" id="voiceOverlay">
+          <div class="voice-waves">
+            <div class="voice-wave"></div><div class="voice-wave"></div><div class="voice-wave"></div>
+            <div class="voice-wave"></div><div class="voice-wave"></div><div class="voice-wave"></div>
+            <div class="voice-wave"></div>
+          </div>
+          <div class="voice-text" id="voiceText">正在聆听...</div>
+          <div class="voice-hint" id="voiceHint">请说出你想搜索的动植物名称</div>
+          <button class="voice-cancel" onclick="cancelVoice()">取消</button>
+        </div>
+      </div>
+
+      <!-- 详情页 -->
+      <div class="page detail-page hidden" id="detailPage">
+        <div class="status-bar status-bar-detail" style="background: transparent;"><span>9:41</span><span>📶 🔋</span></div>
+        <div class="detail-nav">
+          <div class="nav-back" onclick="goBack()">←</div>
+          <div class="nav-title" id="detailNavTitle"></div>
+          <div class="nav-share">↗</div>
+        </div>
+        <div id="detailContent"></div>
+        <div class="bottom-bar" id="detailBottomBar"></div>
+      </div>
+
+      <!-- TabBar -->
+      <div class="tab-bar" id="tabBar">
+        <div class="tab-item active" onclick="switchTab('home')">
+          <span class="tab-icon">🏠</span><span class="tab-label">首页</span>
+        </div>
+        <div class="tab-item" onclick="switchTab('discover')">
+          <span class="tab-icon">🔍</span><span class="tab-label">发现</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="project-info">
+    <h2>🌿 动植物百科</h2>
+    <p>一个面向城市青少年的自然科普微信小程序，帮助孩子们了解身边的动植物，发现自然的奇妙。</p>
+    <ul>
+      <li>🆕 实时搜索 — 输入即刻展示结果，全字段匹配高亮</li>
+      <li>🆕 语音搜索 — Web Speech API 语音识别</li>
+      <li>🆕 图片搜索 — 拍照/选图识别</li>
+      <li>🆕 搜索历史 — 自动记录，一键清除</li>
+      <li>5种动物 + 5种植物丰富内容</li>
+      <li>从种子到成年的生长过程展示</li>
+      <li>语音释义与点赞功能</li>
+      <li>知识典故与趣味知识</li>
+      <li>TDesign 风格 UI，适配 iPhone 15 Pro</li>
+    </ul>
+  </div>
+
+<script>
+// ========== 数据 ==========
+const allData=[{id:'animal_001',name:'穿山甲',alias:'鲮鲤',category:'animal',tags:['哺乳动物','珍稀动物','森林'],emoji:'🦔',summary:'穿山甲是世界上被非法贩运最多的哺乳动物，全身覆盖着坚硬的鳞片，以蚂蚁和白蚁为食。',description:'穿山甲是哺乳纲鳞甲目穿山甲科动物的统称，共8个物种。它们体长30-100厘米，体重2-35千克。全身覆盖着由角蛋白构成的鳞片，就像穿了一件"铠甲"。当遇到危险时，穿山甲会蜷缩成一个球，用鳞片保护自己。',habitat:'热带和亚热带森林、灌木丛',diet:'蚂蚁、白蚁及其幼虫',lifespan:'13-20年',conservationStatus:'极危',statusColor:'#E34D59',growthStages:[{stage:'幼崽期',age:'0-3个月',description:'刚出生的穿山甲宝宝只有手掌大小，鳞片柔软呈淡粉色，趴在妈妈尾巴上出行。',icon:'🐣'},{stage:'幼年期',age:'3-8个月',description:'鳞片逐渐变硬变深，开始学习用长舌头舔食蚂蚁，但仍依赖母亲。',icon:'🌱'},{stage:'亚成体',age:'8-18个月',description:'可以独立觅食，鳞片已完全硬化，开始独自挖掘洞穴居住。',icon:'🌿'},{stage:'成年期',age:'18个月以上',description:'体长可达50-100厘米，拥有完整的防御能力，是森林中白蚁的天然克星。',icon:'🌳'}],funFacts:['穿山甲的舌头比身体还长！不用时缩在胸腔里的鞘中。','一只穿山甲一年能吃掉7000万只蚂蚁和白蚁，是天然的"森林卫士"。','穿山甲的鳞片和我们的指甲一样，都是角蛋白构成的。'],stories:'古人认为穿山甲能穿山破石，因此得名。李时珍在《本草纲目》中记载："鲮鲤，其形肖鲤，穴陵而居，故曰鲮鲤。"实际上穿山甲只是在泥土中挖洞觅食蚂蚁而已。如今，所有8种穿山甲都被列为濒危物种，需要我们共同保护。',source:'《本草纲目》《中国动物志》'},{id:'animal_002',name:'萤火虫',alias:'夜光虫、照磷',category:'animal',tags:['昆虫','湿地','夏夜'],emoji:'✨',summary:'夏夜里的星光精灵，用生物荧光点亮夜空，是城市孩子很少能见到的神奇昆虫。',description:'萤火虫是鞘翅目萤科昆虫的统称，全球已知约2000种。它们的腹部有特殊的发光器官，通过荧光素和荧光素酶的化学反应产生冷光。不同种类的萤火虫会发出不同频率的闪光，就像用光在"说话"。',habitat:'潮湿的草地、溪流边、树林中',diet:'幼虫捕食蜗牛和蚯蚓',lifespan:'1-2年',conservationStatus:'易危',statusColor:'#E6A23C',growthStages:[{stage:'卵期',age:'2-4周',description:'萤火虫的卵在湿润的土壤或苔藓中孵化，有些卵在暗处也会微微发光！',icon:'🥚'},{stage:'幼虫期',age:'6-12个月',description:'幼虫生活在潮湿处，也会发光，是蜗牛的"克星"。它们用毒液麻痹蜗牛后吸食。',icon:'🐛'},{stage:'蛹期',age:'2-4周',description:'幼虫在泥土中化蛹，身体开始发生巨大变化，逐渐长出翅膀。',icon:'🔮'},{stage:'成虫期',age:'7-30天',description:'长出翅膀，开始用闪烁的荧光寻找伴侣。雄虫在空中飞舞发光，雌虫在草丛中回应。',icon:'🌟'}],funFacts:['萤火虫的光是冷光，几乎100%的能量都转化成了光，比我们用的灯泡效率高多了！','城市光污染让萤火虫找不到伴侣，这就是为什么城里几乎看不到萤火虫了。','"囊萤夜读"说的就是晋代车胤用萤火虫照明读书的故事。'],stories:'"囊萤映雪"是著名的勤学典故。晋代车胤家贫买不起灯油，便用白绢袋装数十只萤火虫照亮读书，后来成为大官。这个故事告诉我们萤火虫的光有多亮——虽然实际上只能勉强看清字而已。不过比起萤火虫的辛苦发光，更辛苦的可能是抓萤火虫的过程吧！',source:'《晋书·车胤传》《昆虫记》'},{id:'animal_003',name:'中华鲟',alias:'鳇鱼、鲟鲨',category:'animal',tags:['鱼类','珍稀动物','河流'],emoji:'🐋',summary:'与恐龙同时代的"活化石"，在长江中游弋了1.4亿年，是国家一级保护动物。',description:'中华鲟是硬骨鱼纲鲟形目鲟科鱼类，体长可达4米，体重可达500千克。它们起源于白垩纪，是现存最原始的鱼类之一。中华鲟是典型的溯河产卵洄游性鱼类，在大海中成长，回到长江上游产卵。',habitat:'长江流域及东海、黄海近海',diet:'小鱼、虾、蟹等底栖动物',lifespan:'30-50年',conservationStatus:'极危',statusColor:'#E34D59',growthStages:[{stage:'鱼卵期',age:'孵化前',description:'中华鲟妈妈在长江上游的卵石滩上产下数十万粒鱼卵，鱼卵粘在石头上孵化。',icon:'🥚'},{stage:'仔鱼期',age:'0-2个月',description:'刚孵化的仔鱼带着卵黄囊，像个小黑点，顺流而下向大海进发。',icon:'🐟'},{stage:'幼鱼期',age:'2个月-5年',description:'进入长江口咸淡水区域，逐渐适应海水生活，体长可达30厘米。',icon:'🐠'},{stage:'成鱼期',age:'5年以上',description:'在近海生长至性成熟，体长可达2-4米，然后历尽艰辛回到长江产卵。',icon:'🐋'}],funFacts:['中华鲟的洄游路程超过3000公里，堪称鱼类中的"马拉松冠军"。','中华鲟没有牙齿，嘴巴在头的下方，像吸尘器一样在河底吸食食物。','它们身上有5行骨板，像穿了一副古老的铠甲，这是从恐龙时代遗留下来的特征。'],stories:'中华鲟被称为"长江鱼王"，古称"鳇"。相传它因为体型巨大，常被误认为是水中的龙。民间传说中华鲟能逆流而上跳过龙门化身为龙，这也是"鲤鱼跳龙门"传说的原型之一。实际上中华鲟确实能逆流而上数千公里回到出生地产卵，这种执着令人敬佩。',source:'《中国动物志》《长江鱼类》'},{id:'animal_004',name:'大熊猫',alias:'猫熊、竹熊',category:'animal',tags:['哺乳动物','国宝','竹林'],emoji:'🐼',summary:'中国的国宝，黑白相间的外表下藏着一个古老物种的生存智慧。',description:'大熊猫是食肉目熊科动物，却以竹子为主食。它们在地球上生存了至少800万年，被称为"活化石"和"中国国宝"。大熊猫体型肥硕，头圆尾短，黑白相间的毛色让它们在雪地和竹林中都能很好地隐蔽。',habitat:'海拔1200-3400米的温带竹林',diet:'竹子（占食物的99%）',lifespan:'20-30年',conservationStatus:'易危',statusColor:'#E6A23C',growthStages:[{stage:'新生期',age:'0-1个月',description:'刚出生的熊猫宝宝只有老鼠大小，约100克，全身粉红，眼睛看不见，完全没有毛。',icon:'👶'},{stage:'幼崽期',age:'1-6个月',description:'长出黑白毛发，开始睁开眼睛，学习爬行。熊猫妈妈会非常精心地照顾宝宝。',icon:'🐣'},{stage:'幼年期',age:'6个月-2岁',description:'开始吃竹子，学习攀爬和独立生活，但仍然依赖母亲。',icon:'🌿'},{stage:'成年期',age:'4-6岁以上',description:'体重可达80-120千克，每天要吃12-38千克竹子，成为竹林中的悠然大侠。',icon:'🌳'}],funFacts:['大熊猫的"黑眼圈"其实是为了在雪地里互相识别和威慑敌人！','大熊猫虽然属于食肉目，但它的消化系统还是食肉动物的，所以吃竹子吸收率只有17%，必须不停地吃。','熊猫的"伪拇指"其实是一根变大的腕骨，帮助它们抓住竹子。'],stories:'大熊猫在古代被称为"食铁兽"，《尔雅》中记载："貘，似熊，小头，黑白驳。"传说蚩尤骑着大熊猫与黄帝作战，可见熊猫在古人眼中是相当勇猛的。谁能想到这个圆滚滚的"战兽"后来变成了卖萌为国宝的"滚滚"呢？',source:'《尔雅》《本草纲目》'},{id:'animal_005',name:'变色龙',alias:'避役',category:'animal',tags:['爬行动物','热带','变色'],emoji:'🦎',summary:'大自然的调色大师，眼睛可以360度旋转，舌头弹射速度比喷气式飞机还快。',description:'变色龙是爬行纲避役科动物的统称，主要分布在非洲和马达加斯加岛。它们以变色能力闻名，但实际上变色龙变色主要不是为了伪装，而是为了表达情绪和交流。变色龙的双眼可以独立转动，实现360度视野。',habitat:'热带和亚热带雨林、灌木丛',diet:'昆虫、小型蜥蜴',lifespan:'3-10年',conservationStatus:'易危',statusColor:'#E6A23C',growthStages:[{stage:'孵化期',age:'4-12个月（卵）',description:'变色龙妈妈在泥土中产下20-80枚卵，小型种4个月孵化，大型种可能要一年。',icon:'🥚'},{stage:'幼体期',age:'0-4个月',description:'刚孵化的幼体就已经是"迷你版"变色龙，能变色、能弹舌，只是体型小很多。',icon:'🦎'},{stage:'亚成体',age:'4-8个月',description:'快速成长，色彩变化能力增强，开始建立领地意识。',icon:'🌿'},{stage:'成体期',age:'8个月以上',description:'达到最大体型，色彩最为丰富多变，是雨林中最引人注目的"时尚达人"。',icon:'🌳'}],funFacts:['变色龙的舌头弹射速度可达每秒26个身长，加速度是重力的264倍——比战斗机弹射还快！','变色龙变色靠的是皮肤中的纳米晶体，改变晶体间距就能改变颜色，就像调色盘一样。','变色龙的两只眼睛可以各看各的方向，一只看前方一只看后方，360度无死角。'],stories:'变色龙在中国古代被称为"避役"，意思是"逃避劳役"。古人认为它善于隐藏自己，是一种有智慧的动物。在西方，变色龙则被视为善于伪装的象征。莎士比亚在《哈姆雷特》中写道："变色龙只吃空气"，这是当时人们对变色龙的误解——它们其实是凶猛的猎手。',source:'《动物学大全》法布尔《昆虫记》'},{id:'plant_001',name:'含羞草',alias:'知羞草、怕丑草',category:'plant',tags:['草本植物','热带','触碰反应'],emoji:'🌿',summary:'一碰就害羞地合拢叶子的神奇植物，是城市小朋友最想养的植物之一。',description:'含羞草是豆科含羞草属多年生草本植物，原产南美洲热带地区。它的叶片对触碰极为敏感，受到刺激后小叶会迅速合拢，叶柄下垂，几分钟后才恢复原状。这是植物界最快速的运动之一。',habitat:'热带和亚热带地区的旷野、灌木丛',diet:'光合作用自养，喜阳光',lifespan:'1-2年',conservationStatus:'无危',statusColor:'#2BA471',growthStages:[{stage:'种子期',age:'播种后7-10天',description:'含羞草的种子像小小的扁豆，泡水后种皮变软，7-10天就能发芽。',icon:'🫘'},{stage:'幼苗期',age:'2-4周',description:'长出第一对真叶，这时候碰它还不会"害羞"——感受器官还没发育好。',icon:'🌱'},{stage:'生长期',age:'1-3个月',description:'长出更多复叶，每片复叶上有20-40对小叶，触碰后会快速合拢，像害羞了一样。',icon:'🌿'},{stage:'花期',age:'3个月以上',description:'开出粉红色球状小花，像小绒球一样可爱。花后结出豆荚状果实。',icon:'🌸'}],funFacts:['含羞草"害羞"其实是自我保护！合拢叶子让食草动物以为它是枯叶就不吃了。','含羞草的反应速度只有0.08秒，比眨眼还快！它是靠叶枕中细胞水分快速流动实现的。','如果频繁触碰含羞草，它会"累"，反应变慢——就像人被逗多了也会烦一样。'],stories:'含羞草在古代被称为"知羞草"。清代诗人陈淏子在《花镜》中写道："人手触之，其叶自合，如人知羞之状。"古人觉得植物也会害羞，所以给它起了这么可爱的名字。含羞草在日语中叫"お JE み草"（害羞草），全世界的人们都觉得它会害羞呢！不过科学家说它其实不是害羞，而是在说"别碰我！"',source:'《花镜》《中国植物志》'},{id:'plant_002',name:'向日葵',alias:'太阳花、朝阳花',category:'plant',tags:['草本植物','向阳','食用油'],emoji:'🌻',summary:'永远追着太阳转的阳光使者，一颗向日葵花盘上能长出上千颗葵花籽。',description:'向日葵是菊科向日葵属一年生草本植物，原产北美洲。它的花盘直径可达30厘米以上，由上千朵小花组成——你以为的"花瓣"其实是边花，中间密密麻麻的才是管状花。向日葵幼株确实会追着太阳转，但成熟后就固定朝东了。',habitat:'温带和亚热带地区，喜阳光充足',diet:'光合作用自养，需大量水和阳光',lifespan:'3-4个月',conservationStatus:'无危',statusColor:'#2BA471',growthStages:[{stage:'种子期',age:'播种后5-10天',description:'葵花籽是经典的零食！种在土里5-10天发芽，胚根先伸出，然后破土而出。',icon:'🫘'},{stage:'幼苗期',age:'2-4周',description:'长出第一对真叶，这时候的向日葵幼苗会每天跟着太阳从东转到西——这叫向光性。',icon:'🌱'},{stage:'现蕾期',age:'5-8周',description:'茎秆长高到1-2米，顶端出现花蕾。花蕾也会跟着太阳转，像在找光。',icon:'🌿'},{stage:'盛花期',age:'8-12周',description:'花盘完全展开，露出上千朵管状花。花盘不再转动，固定朝东以吸引更多传粉者。',icon:'🌻'}],funFacts:['向日葵花盘上的管状花排列遵循斐波那契数列——21条顺时针螺旋和34条逆时针螺旋，这是数学之美！','向日葵只在年轻时跟着太阳转，成熟后花盘固定朝东，因为朝东升温更快，能吸引更多蜜蜂来传粉。','一颗向日葵花盘上能长出1000-2000颗葵花籽，每个"格子"里都是一朵小花变成的一颗种子。'],stories:'向日葵的原产地在美洲，16世纪才传入欧洲。荷兰画家梵高画了一系列向日葵油画，成为世界名画。在中国，向日葵象征着忠诚和阳光——"葵心向阳"就是对忠诚最好的比喻。向日葵还是俄罗斯的国花，乌克兰的国花也是向日葵。',source:'《中国植物志》《梵高传》'},{id:'plant_003',name:'捕蝇草',alias:'维纳斯捕蝇草',category:'plant',tags:['食虫植物','湿地','猎手'],emoji:'🪴',summary:'植物界的"猎手"，叶片像陷阱一样在0.1秒内合拢捕捉昆虫，是城市孩子最着迷的食肉植物。',description:'捕蝇草是茅膏菜科捕蝇草属多年生草本植物，原产美国北卡罗来纳州和南卡罗来纳州的沿海沼泽。它的叶片特化为带有触毛的"捕虫夹"，当昆虫触碰两次触毛后，叶片会在0.1秒内合拢，将猎物困住并慢慢消化。',habitat:'沿海平原沼泽、酸性湿地',diet:'昆虫、蜘蛛等小型节肢动物',lifespan:'20-30年',conservationStatus:'易危',statusColor:'#E6A23C',growthStages:[{stage:'种子期',age:'播种后2-4周',description:'捕蝇草的种子像黑色的小芝麻，非常细小。播种后2-4周发芽，需要湿润的酸性环境。',icon:'🫘'},{stage:'幼苗期',age:'1-6个月',description:'长出第一片"捕虫叶"，但还很娇小，只能困住极小的昆虫。每片叶只能开合3-4次。',icon:'🌱'},{stage:'成长期',age:'6个月-2年',description:'叶片逐渐变大，捕虫夹的灵敏度提高，开始能捕捉苍蝇等较大昆虫。',icon:'🌿'},{stage:'成熟期',age:'2年以上',description:'长出白色小花，叶片展开可达3-5厘米，是湿地生态系统中的顶级"植物猎手"。',icon:'🌸'}],funFacts:['捕蝇草数数！昆虫必须触碰两根触毛且间隔不超过20秒，叶片才会合拢——这样就不会被雨滴或落叶误触发了。','捕蝇草的合拢速度只有0.1秒，是植物界最快的运动之一，靠的是叶片细胞的突然膨胀。','捕蝇草消化一只苍蝇需要5-12天，消化完后叶片重新打开，空壳被风吹走，准备下一次捕猎。'],stories:'捕蝇草的英文名叫"Venus Flytrap"（维纳斯捕蝇草），因为它的捕虫夹像维纳斯女神的双眼。达尔文曾称捕蝇草为"世界上最奇妙的植物"。1875年，达尔文专门写了一本《食虫植物》来研究它。',source:'达尔文《食虫植物》《中国植物志》'},{id:'plant_004',name:'银杏',alias:'白果树、公孙树',category:'plant',tags:['乔木','活化石','秋叶'],emoji:'🍂',summary:'与恐龙同时代的"活化石"，秋天满树金黄，是城市里最古老的行道树。',description:'银杏是银杏科银杏属落叶乔木，是现存最古老的裸子植物，被称为"活化石"。它在地球上存在了2.7亿年，与恐龙同时代，却比恐龙活得更久。银杏树可以长到40米高，秋天叶片变成灿烂的金黄色。',habitat:'温带地区，耐寒耐旱',diet:'光合作用自养，适应性强',lifespan:'可达1000年以上',conservationStatus:'野生濒危',statusColor:'#ED7B2F',growthStages:[{stage:'种子期',age:'播种后1-2个月',description:'银杏的种子叫"白果"，外层有臭臭的肉质种皮。播种后1-2个月发芽。',icon:'🫘'},{stage:'幼苗期',age:'1-5年',description:'幼树生长缓慢，一年只长几十厘米。银杏被称为"公孙树"——爷爷种树，孙子才能吃到果子。',icon:'🌱'},{stage:'青年期',age:'5-20年',description:'开始加速生长，树形逐渐形成。银杏是雌雄异株，要20年左右才能分辨公母。',icon:'🌿'},{stage:'成年期',age:'20年以上',description:'树高可达20-40米，秋天满树金黄。雌树结出白果，可以活上千年，是最长寿的树种之一。',icon:'🌳'}],funFacts:['银杏是2.7亿年前的"活化石"，当它出现的时候，恐龙还没统治地球呢！','银杏叶的扇形是独一无二的，世界上没有任何其他树叶长成这样。','银杏雌树结的白果虽然有臭味，但烤熟后很好吃（不能多吃，微毒）。'],stories:'银杏在中国文化中象征长寿和坚韧。宋代欧阳修写道："鸭脚生江南，名实未相浮。"（鸭脚是银杏叶的古称）1945年广岛原子弹爆炸后，距离爆心仅1公里的几棵银杏居然存活了下来，第二年还发了新芽，银杏"活化石"的韧性名不虚传。',source:'《中国植物志》《本草纲目》'},{id:'plant_005',name:'猪笼草',alias:'猴水瓶、猪仔笼',category:'plant',tags:['食虫植物','热带','陷阱'],emoji:'🍹',summary:'挂着一个个"小水瓶"的食虫植物，瓶中装着消化液，能溶解掉掉进去的昆虫。',description:'猪笼草是猪笼草科猪笼草属植物的统称，全球已知约170种，主要分布在东南亚热带地区。它们的叶片末端特化成瓶状的"捕虫笼"，笼口有光滑的唇，笼内有消化液。昆虫被蜜汁吸引，滑落笼中后无法逃脱，被慢慢消化吸收。',habitat:'热带雨林、山地云雾林',diet:'昆虫等小型节肢动物',lifespan:'多年生，可活10-20年',conservationStatus:'部分物种濒危',statusColor:'#ED7B2F',growthStages:[{stage:'种子期',age:'播种后4-8周',description:'猪笼草的种子极细小如灰尘，随风飘散。需要潮湿温暖的环境才能发芽。',icon:'🫘'},{stage:'幼苗期',age:'6个月-1年',description:'长出第一片叶子和微型捕虫笼，只有指甲盖大小，能捕捉蚂蚁等微小昆虫。',icon:'🌱'},{stage:'成长期',age:'1-3年',description:'藤蔓开始攀爬，捕虫笼逐渐变大，不同位置的笼子形状也不同。',icon:'🌿'},{stage:'成熟期',age:'3年以上',description:'藤蔓可长达数米，最大的捕虫笼可达30厘米，有些种类甚至能捕到老鼠和蜥蜴！',icon:'🌸'}],funFacts:['猪笼草的捕虫笼里最多能装2升消化液，有些大品种的笼子甚至能捉住老鼠！','猪笼草的笼盖其实不能动，它的作用是挡雨——不然消化液会被雨水稀释。','有些树蛙把猪笼草当"公寓"住，在笼子里产卵。蛙卵在消化液中不会被溶解，这叫"共生"。'],stories:'猪笼草在东南亚被称为"猴水瓶"，因为猴子会打开笼盖喝里面的水。在中国南方，人们叫它"猪仔笼"，因为它的捕虫笼像装猪仔的笼子。达尔文对猪笼草也非常着迷，他在《食虫植物》一书中详细描述了猪笼草的捕虫机制。',source:'达尔文《食虫植物》《中国植物志》'}];
+
+const categories=[{id:'all',name:'全部',icon:'🌐'},{id:'animal',name:'动物',icon:'🐾'},{id:'plant',name:'植物',icon:'🌿'},{id:'rare',name:'珍稀',icon:'💎'},{id:'carnivorous',name:'食虫',icon:'🪤'},{id:'insect',name:'昆虫',icon:'🦋'}];
+const hotKeywords=['穿山甲','萤火虫','含羞草','捕蝇草','大熊猫','银杏','向日葵','变色龙','猪笼草','中华鲟','森林','湿地','食虫','活化石'];
+
+let currentCategory='all',currentDetail=null,currentGrowthStage=0,isLiked=false,likeCount=0,growthTimer=null;
+let searchHistory=JSON.parse(localStorage.getItem('nature_search_history')||'[]');
+let isDropdownOpen=false,voiceRecognition=null;
+
+// ========== 工具函数 ==========
+function highlight(text, kw) {
+  if (!kw) return text;
+  const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+}
+
+// 全字段搜索：名称、别名、标签、简介、描述、趣味知识、典故、栖息地、饮食
+function searchAll(kw) {
+  if (!kw || !kw.trim()) return [];
+  const k = kw.trim().toLowerCase();
+  const results = [];
+  allData.forEach(item => {
+    const matchFields = [];
+    if (item.name.toLowerCase().includes(k)) matchFields.push({field:'名称', text:item.name});
+    if (item.alias.toLowerCase().includes(k)) matchFields.push({field:'别名', text:item.alias});
+    if (item.tags.some(t => t.toLowerCase().includes(k))) matchFields.push({field:'标签', text:item.tags.filter(t=>t.toLowerCase().includes(k)).join('、')});
+    if (item.summary.toLowerCase().includes(k)) matchFields.push({field:'简介', text:item.summary});
+    if (item.description.toLowerCase().includes(k)) matchFields.push({field:'详细描述', text:item.description});
+    if (item.habitat.toLowerCase().includes(k)) matchFields.push({field:'栖息地', text:item.habitat});
+    if (item.diet.toLowerCase().includes(k)) matchFields.push({field:'饮食', text:item.diet});
+    if (item.funFacts.some(f => f.toLowerCase().includes(k))) matchFields.push({field:'趣味知识', text:item.funFacts.filter(f=>f.toLowerCase().includes(k)).join('；')});
+    if (item.stories.toLowerCase().includes(k)) matchFields.push({field:'知识典故', text:item.stories});
+    if (item.conservationStatus.toLowerCase().includes(k)) matchFields.push({field:'保护等级', text:item.conservationStatus});
+    item.growthStages.forEach(gs => {
+      if (gs.description.toLowerCase().includes(k)) matchFields.push({field:'生长过程', text:gs.description});
+    });
+    if (matchFields.length > 0) {
+      results.push({ item, matchFields, score: matchFields.length });
+    }
+  });
+  results.sort((a, b) => b.score - a.score);
+  return results;
+}
+
+function addSearchHistory(kw) {
+  if (!kw || !kw.trim()) return;
+  searchHistory = searchHistory.filter(h => h !== kw.trim());
+  searchHistory.unshift(kw.trim());
+  if (searchHistory.length > 10) searchHistory.pop();
+  localStorage.setItem('nature_search_history', JSON.stringify(searchHistory));
+}
+
+function clearSearchHistory() {
+  searchHistory = [];
+  localStorage.removeItem('nature_search_history');
+  if (isDropdownOpen) renderDropdown('');
+}
+
+// ========== 搜索下拉面板 ==========
+function renderDropdown(keyword) {
+  const dd = document.getElementById('searchDropdown');
+  isDropdownOpen = true;
+  const kw = keyword.trim();
+  let html = '';
+
+  if (!kw) {
+    // 无输入：显示搜索历史 + 热门搜索
+    html += '<div class="dd-section">';
+    if (searchHistory.length > 0) {
+      html += '<div class="dd-section-title">🕐 搜索历史</div>';
+      searchHistory.forEach(h => {
+        html += `<div class="dd-history-item" onclick="applySearch('${h.replace(/'/g,"\\'")}')">
+          <span class="dd-history-icon">🕐</span>
+          <span class="dd-history-text">${h}</span>
+          <span class="dd-history-del" onclick="event.stopPropagation();removeHistory('${h.replace(/'/g,"\\'")}')">✕</span>
+        </div>`;
+      });
+      html += '<div class="dd-history-clear" onclick="clearSearchHistory()">清除搜索历史</div>';
+    }
+    html += '<div class="dd-section-title">🔥 热门搜索</div>';
+    html += '<div class="dd-tags">';
+    hotKeywords.forEach(k => {
+      html += `<span class="dd-tag" onclick="applySearch('${k}')">${k}</span>`;
+    });
+    html += '</div></div>';
+  } else {
+    // 有输入：实时搜索结果
+    const results = searchAll(kw);
+    if (results.length === 0) {
+      html += '<div class="dd-empty"><div class="dd-empty-icon">🔍</div><div class="dd-empty-text">没有找到"${kw}"</div><div class="dd-empty-hint">试试其他关键词，如名称、别名、栖息地、典故...</div></div>';
+    } else {
+      html += `<div class="dd-section"><div class="dd-section-title">🔎 找到 ${results.length} 条结果</div>`;
+      results.forEach(r => {
+        const i = r.item;
+        const primaryMatch = r.matchFields[0];
+        const desc = primaryMatch.field === '名称' ? i.summary : primaryMatch.text;
+        const truncated = desc.length > 50 ? desc.substring(0, 50) + '...' : desc;
+        html += `<div class="dd-result" onclick="openDetail('${i.id}')">
+          <div class="dd-result-emoji ${i.category}">${i.emoji}</div>
+          <div class="dd-result-info">
+            <div class="dd-result-name">${highlight(i.name, kw)} <span style="font-size:11px;color:#999;font-weight:400">${highlight(i.alias, kw)}</span></div>
+            <div class="dd-result-desc">${primaryMatch.field}：${highlight(truncated, kw)}</div>
+          </div>
+          <span class="dd-result-badge" style="background:${i.statusColor}">${i.conservationStatus}</span>
+          <span class="dd-result-arrow">›</span>
+        </div>`;
+      });
+      html += '</div>';
+    }
+  }
+  dd.innerHTML = html;
+  dd.classList.add('open');
+}
+
+function hideDropdown() {
+  const dd = document.getElementById('searchDropdown');
+  dd.classList.remove('open');
+  isDropdownOpen = false;
+}
+
+function handleSearchFocus() {
+  const val = document.getElementById('searchInput').value;
+  renderDropdown(val);
+}
+
+function handleSearchBlur() {
+  // 延迟隐藏，让点击事件可以触发
+  setTimeout(() => hideDropdown(), 200);
+}
+
+function handleSearch(val) {
+  const clearBtn = document.getElementById('searchClearBtn');
+  clearBtn.classList.toggle('show', val.length > 0);
+  renderDropdown(val);
+  // 同时更新底部搜索结果面板
+  if (val.trim()) {
+    showSearchResults(val.trim());
+    document.getElementById('hotSection').style.display = 'none';
+  } else {
+    document.getElementById('searchResultsPanel').classList.remove('active');
+    document.getElementById('searchResultsPanel').innerHTML = '';
+    document.getElementById('cardList').style.display = 'block';
+    document.getElementById('hotSection').style.display = 'block';
+  }
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClearBtn').classList.remove('show');
+  document.getElementById('searchResultsPanel').classList.remove('active');
+  document.getElementById('searchResultsPanel').innerHTML = '';
+  document.getElementById('cardList').style.display = 'block';
+  document.getElementById('hotSection').style.display = 'block';
+  hideDropdown();
+}
+
+function applySearch(kw) {
+  document.getElementById('searchInput').value = kw;
+  document.getElementById('searchClearBtn').classList.add('show');
+  addSearchHistory(kw);
+  showSearchResults(kw);
+  document.getElementById('hotSection').style.display = 'none';
+  hideDropdown();
+}
+
+function removeHistory(kw) {
+  searchHistory = searchHistory.filter(h => h !== kw);
+  localStorage.setItem('nature_search_history', JSON.stringify(searchHistory));
+  renderDropdown('');
+}
+
+// ========== 搜索结果面板（替换卡片列表） ==========
+function showSearchResults(kw) {
+  const results = searchAll(kw);
+  const panel = document.getElementById('searchResultsPanel');
+  const cardList = document.getElementById('cardList');
+  cardList.style.display = 'none';
+  panel.classList.add('active');
+  addSearchHistory(kw);
+
+  let html = `<div class="sr-header">
+    <span class="sr-count">🔍 找到 ${results.length} 条与"${kw}"相关的内容</span>
+    <span class="sr-clear" onclick="clearSearch()">清除搜索</span>
+  </div>`;
+
+  if (results.length === 0) {
+    html += '<div style="text-align:center;padding:60px 20px;color:#999;">🔍 没有找到相关内容<br><span style="font-size:12px;color:#BBB;">试试搜索名称、别名、栖息地、知识典故等关键词</span></div>';
+  }
+
+  results.forEach(r => {
+    const i = r.item;
+    html += `<div class="sr-card" onclick="openDetail('${i.id}')">
+      <div class="sr-card-body">
+        <div class="sr-card-top">
+          <div class="sr-card-emoji ${i.category}">${i.emoji}</div>
+          <div class="sr-card-titles">
+            <div class="sr-card-name">${highlight(i.name, kw)} <span style="font-size:12px;color:#999;font-weight:400">${highlight(i.alias, kw)}</span></div>
+            <div class="sr-card-alias">${i.category === 'animal' ? '🐾 动物' : '🌿 植物'} · ${highlight(i.conservationStatus, kw)}</div>
+          </div>
+        </div>
+        <div class="sr-card-summary">${highlight(i.summary, kw)}</div>
+        <div class="sr-card-meta">
+          ${i.tags.map(t => `<span class="sr-card-tag">${highlight(t, kw)}</span>`).join('')}
+          <span class="sr-card-status" style="background:${i.statusColor}">${i.conservationStatus}</span>
+        </div>`;
+
+    // 展示匹配到的额外字段
+    const extraMatches = r.matchFields.filter(m => m.field !== '名称' && m.field !== '简介' && m.field !== '标签');
+    extraMatches.slice(0, 2).forEach(m => {
+      const txt = m.text.length > 80 ? m.text.substring(0, 80) + '...' : m.text;
+      html += `<div class="sr-card-match">
+        <div class="sr-card-match-label">📍 匹配：${m.field}</div>
+        <div class="sr-card-match-text">${highlight(txt, kw)}</div>
+      </div>`;
+    });
+
+    html += '</div></div>';
+  });
+
+  panel.innerHTML = html;
+}
+
+// ========== 语音搜索 ==========
+function startVoiceSearch() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert('🎤 您的浏览器不支持语音识别\n请使用 Chrome 浏览器体验语音搜索');
+    return;
+  }
+  if (voiceRecognition) { cancelVoice(); return; }
+
+  voiceRecognition = new SpeechRecognition();
+  voiceRecognition.lang = 'zh-CN';
+  voiceRecognition.continuous = false;
+  voiceRecognition.interimResults = true;
+
+  const overlay = document.getElementById('voiceOverlay');
+  const voiceText = document.getElementById('voiceText');
+  const voiceHint = document.getElementById('voiceHint');
+  const voiceBtn = document.getElementById('voiceBtn');
+
+  overlay.classList.add('active');
+  voiceBtn.classList.add('recording');
+
+  voiceRecognition.onresult = function(e) {
+    let transcript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    voiceText.textContent = transcript || '正在聆听...';
+    voiceHint.textContent = e.results[0].isFinal ? '识别完成！' : '继续说...';
+    
+    if (e.results[0].isFinal) {
+      setTimeout(() => {
+        document.getElementById('searchInput').value = transcript;
+        applySearch(transcript);
+        cancelVoice();
+      }, 600);
+    }
+  };
+
+  voiceRecognition.onerror = function(e) {
+    voiceText.textContent = '识别失败';
+    voiceHint.textContent = '请重试或使用文字搜索';
+    setTimeout(() => cancelVoice(), 1500);
+  };
+
+  voiceRecognition.onend = function() {
+    if (overlay.classList.contains('active')) {
+      cancelVoice();
+    }
+  };
+
+  voiceRecognition.start();
+}
+
+function cancelVoice() {
+  if (voiceRecognition) {
+    voiceRecognition.stop();
+    voiceRecognition = null;
+  }
+  document.getElementById('voiceOverlay').classList.remove('active');
+  document.getElementById('voiceBtn').classList.remove('recording');
+}
+
+// ========== 图片搜索 ==========
+function startImageSearch() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.capture = 'environment';
+  input.onchange = function(e) {
+    if (!e.target.files.length) return;
+    const file = e.target.files[0];
+    // 模拟图片识别
+    const results = allData[Math.floor(Math.random() * allData.length)];
+    const similarity = Math.floor(Math.random() * 15 + 85);
+    
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:999;';
+    modal.innerHTML = `<div style="background:white;border-radius:16px;padding:24px;max-width:300px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+      <div style="font-size:48px;margin-bottom:12px;">${results.emoji}</div>
+      <div style="font-size:18px;font-weight:700;color:#1A1A1A;margin-bottom:4px;">${results.name}</div>
+      <div style="font-size:13px;color:#999;margin-bottom:16px;">${results.alias} · 相似度 ${similarity}%</div>
+      <div style="font-size:13px;color:#666;line-height:1.6;margin-bottom:16px;">${results.summary}</div>
+      <button onclick="this.closest('div[style]').parentElement.remove();openDetail('${results.id}')" style="padding:10px 32px;border-radius:24px;background:#07C160;color:white;border:none;font-size:14px;font-weight:600;cursor:pointer;">查看详情</button>
+      <button onclick="this.closest('div[style]').parentElement.remove()" style="padding:10px 32px;border-radius:24px;background:#F5F5F5;color:#666;border:none;font-size:14px;cursor:pointer;margin-left:8px;">关闭</button>
+    </div>`;
+    document.body.appendChild(modal);
+    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
+  };
+  input.click();
+}
+
+// ========== 首页渲染 ==========
+function renderHome() {
+  const hotTagsEl = document.getElementById('hotTags');
+  hotTagsEl.innerHTML = hotKeywords.map(k => `<span class="hot-tag" onclick="applySearch('${k}')">${k}</span>`).join('');
+  const categoryBar = document.getElementById('categoryBar');
+  categoryBar.innerHTML = categories.map(c => 
+    `<div class="category-item ${c.id === currentCategory ? 'active' : ''}" onclick="filterCategory('${c.id}')">
+      <span>${c.icon}</span> ${c.name}
+    </div>`
+  ).join('');
+  renderCards();
+}
+
+function renderCards(keyword) {
+  let list = [...allData];
+  if (keyword) {
+    const kw = keyword.toLowerCase();
+    list = list.filter(item => item.name.toLowerCase().includes(kw) || item.alias.toLowerCase().includes(kw) || item.summary.toLowerCase().includes(kw) || item.tags.some(t => t.toLowerCase().includes(kw)));
+  } else if (currentCategory !== 'all') {
+    if (currentCategory === 'rare') list = list.filter(i => i.conservationStatus === '极危' || i.conservationStatus === '濒危');
+    else if (currentCategory === 'carnivorous') list = list.filter(i => i.tags.includes('食虫植物'));
+    else if (currentCategory === 'insect') list = list.filter(i => i.tags.includes('昆虫'));
+    else list = list.filter(i => i.category === currentCategory);
+  }
+  const cardList = document.getElementById('cardList');
+  if (list.length === 0) {
+    cardList.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#999;">🔍 没有找到相关内容<br><span style="font-size:12px;color:#BBB;">试试其他关键词吧</span></div>';
+    return;
+  }
+  cardList.innerHTML = list.map(item => `
+    <div class="card" onclick="openDetail('${item.id}')">
+      <div class="card-header" style="background: linear-gradient(135deg, ${item.category === 'animal' ? '#FFF5F0' : '#F0FFF4'}, ${item.category === 'animal' ? '#FFE8DB' : '#E8F8EE'});">
+        <div class="card-emoji-wrap"><span class="card-emoji">${item.emoji}</span></div>
+        <span class="card-badge ${item.category}">${item.category === 'animal' ? '🐾 动物' : '🌿 植物'}</span>
+        <span class="card-badge status" style="background:${item.statusColor}">${item.conservationStatus}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title-row"><span class="card-name">${item.name}</span><span class="card-alias">${item.alias}</span></div>
+        <div class="card-summary">${item.summary}</div>
+        <div class="card-tags">${item.tags.map(t => `<span class="card-tag">${t}</span>`).join('')}</div>
+        <div class="card-footer">
+          <span class="card-stat">👁️ ${Math.floor(Math.random()*30+5)}k</span>
+          <span class="card-stat">❤️ ${Math.floor(Math.random()*3+1)}k</span>
+          <span class="card-stat">💬 ${item.growthStages.length}阶段</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active'));
+  event.target.closest('.category-item').classList.add('active');
+  renderCards();
+}
+
+// ========== 详情页 ==========
+function openDetail(id) {
+  const item = allData.find(d => d.id === id);
+  if (!item) return;
+  currentDetail = item;
+  currentGrowthStage = 0;
+  isLiked = false;
+  likeCount = Math.floor(Math.random() * 2000) + 500;
+  if (growthTimer) { clearInterval(growthTimer); growthTimer = null; }
+  document.getElementById('detailNavTitle').textContent = item.name;
+  renderDetailContent(item);
+  renderDetailBottomBar();
+  document.getElementById('homePage').classList.add('slide-left');
+  document.getElementById('detailPage').classList.remove('hidden');
+  hideDropdown();
+}
+
+function goBack() {
+  if (growthTimer) { clearInterval(growthTimer); growthTimer = null; }
+  document.getElementById('homePage').classList.remove('slide-left');
+  document.getElementById('detailPage').classList.add('hidden');
+}
+
+function renderDetailContent(item) {
+  const el = document.getElementById('detailContent');
+  el.innerHTML = `
+    <div class="detail-hero"><div class="detail-hero-bg"></div><div class="detail-hero-content">
+      <div class="detail-emoji-wrap"><span class="detail-emoji">${item.emoji}</span></div>
+      <div class="detail-info"><div class="detail-name-row"><span class="detail-name">${item.name}</span><span class="detail-alias">${item.alias}</span></div>
+        <div class="detail-badges"><span class="detail-badge ${item.category}">${item.category==='animal'?'🐾 动物':'🌿 植物'}</span><span class="detail-badge status" style="background:${item.statusColor}">${item.conservationStatus}</span></div>
+      </div></div></div>
+    <div class="info-card"><div class="info-card-title">📋 基本信息</div><div class="info-grid">
+      <div class="info-item"><span class="info-label">🏠 栖息地</span><span class="info-value">${item.habitat}</span></div>
+      <div class="info-item"><span class="info-label">🍽️ 饮食</span><span class="info-value">${item.diet}</span></div>
+      <div class="info-item"><span class="info-label">⏳ 寿命</span><span class="info-value">${item.lifespan}</span></div>
+      <div class="info-item"><span class="info-label">🏷️ 保护等级</span><span class="info-value" style="color:${item.statusColor}">${item.conservationStatus}</span></div>
+    </div></div>
+    <div class="info-card"><div class="info-card-title">📖 物种简介</div><div class="info-text">${item.description}</div></div>
+    <div class="info-card"><div class="info-card-title">🌱 生长过程</div>
+      <div class="growth-timeline" id="growthTimeline">${item.growthStages.map((s,i)=>`<div class="growth-stage ${i===0?'active':''}" onclick="selectGrowthStage(${i})"><div class="growth-dot">${s.icon}</div>${i<item.growthStages.length-1?'<div class="growth-line"></div>':''}<div class="growth-label">${s.stage}</div></div>`).join('')}</div>
+      <div class="growth-detail" id="growthDetail"><div class="growth-detail-header"><span class="growth-detail-icon">${item.growthStages[0].icon}</span><div><div class="growth-detail-stage">${item.growthStages[0].stage}</div><div class="growth-detail-age">${item.growthStages[0].age}</div></div></div><div class="growth-detail-desc">${item.growthStages[0].description}</div></div>
+    </div>
+    <div class="info-card"><div class="info-card-title">💡 趣味知识</div>${item.funFacts.map((f,i)=>`<div class="fun-fact" onclick="alert('${f.replace(/'/g,"\\'")}')"><span class="fun-fact-num">${i+1}</span><span class="fun-fact-text">${f}</span></div>`).join('')}</div>
+    <div class="info-card"><div class="info-card-title">📚 知识典故</div><div class="story-text">${item.stories}</div></div>
+    <div class="info-card"><div class="info-card-title">📑 参考出处</div><div class="source-text">${item.source}</div></div>
+    <div class="info-card"><div class="info-card-title">🏷️ 相关标签</div><div class="tag-list">${item.tags.map(t=>`<span class="tag-item">${t}</span>`).join('')}</div></div>
+    <div style="height:80px;"></div>`;
+}
+
+function selectGrowthStage(index) {
+  currentGrowthStage = index;
+  document.querySelectorAll('.growth-stage').forEach((s,i) => {
+    s.classList.remove('active','passed');
+    if (i===index) s.classList.add('active');
+    else if (i<index) s.classList.add('passed');
+  });
+  const stage = currentDetail.growthStages[index];
+  document.getElementById('growthDetail').innerHTML = `<div class="growth-detail-header"><span class="growth-detail-icon">${stage.icon}</span><div><div class="growth-detail-stage">${stage.stage}</div><div class="growth-detail-age">${stage.age}</div></div></div><div class="growth-detail-desc">${stage.description}</div>`;
+}
+
+function renderDetailBottomBar() {
+  document.getElementById('detailBottomBar').innerHTML = `
+    <div class="bottom-action" onclick="playVoice()"><div class="bottom-icon-wrap" id="voiceIcon">🔊</div><span class="bottom-label">语音释义</span></div>
+    <div class="bottom-action" onclick="toggleLike()"><div class="bottom-icon-wrap ${isLiked?'liked':''}" id="likeIcon">${isLiked?'❤️':'🤍'}</div><span class="bottom-label ${isLiked?'liked':''}" id="likeLabel">${likeCount}</span></div>
+    <div class="bottom-action"><div class="bottom-icon-wrap">↗️</div><span class="bottom-label">分享</span></div>`;
+}
+
+function playVoice() {
+  const icon = document.getElementById('voiceIcon');
+  icon.style.background = '#E8F8EE';
+  // 使用 Web Speech API 朗读
+  if ('speechSynthesis' in window) {
+    const utter = new SpeechSynthesisUtterance(currentDetail.name + '。' + currentDetail.description);
+    utter.lang = 'zh-CN';
+    utter.rate = 0.9;
+    speechSynthesis.speak(utter);
+    utter.onend = () => { icon.style.background = '#F5F5F5'; };
+  } else {
+    setTimeout(() => { icon.style.background = '#F5F5F5'; }, 2000);
+  }
+}
+
+function toggleLike() {
+  isLiked = !isLiked;
+  likeCount += isLiked ? 1 : -1;
+  renderDetailBottomBar();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// ========== 初始化 ==========
+renderHome();
+</script>
+</body>
+</html>

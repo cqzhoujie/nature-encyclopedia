@@ -1,0 +1,113 @@
+<!-- 发现页 -->
+<view class="page-search">
+  <!-- 搜索栏 -->
+  <view class="search-section">
+    <view class="search-bar">
+      <text class="search-icon">🔍</text>
+      <input
+        class="search-bar__input"
+        placeholder="搜索动植物名称、别名..."
+        placeholder-class="search-placeholder"
+        value="{{searchValue}}"
+        bindinput="onSearchInput"
+        confirm-type="search"
+      />
+      <view class="search-clear" wx:if="{{searchValue}}" bindtap="onSearchClear">
+        <text class="clear-icon">✕</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 搜索结果 -->
+  <view class="search-results" wx:if="{{isSearching}}">
+    <view class="search-results__list" wx:if="{{searchResults.length > 0}}">
+      <view
+        class="search-result-item"
+        wx:for="{{searchResults}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="goToDetail"
+      >
+        <view class="search-result-item__emoji">{{item.emoji}}</view>
+        <view class="search-result-item__info">
+          <text class="search-result-item__name">{{item.name}}</text>
+          <text class="search-result-item__summary">{{item.summary}}</text>
+        </view>
+        <text class="search-result-item__arrow">›</text>
+      </view>
+    </view>
+    <view class="search-empty" wx:if="{{searchResults.length === 0}}">
+      <text class="search-empty__icon">🔍</text>
+      <text class="search-empty__text">没有找到"{{searchValue}}"的相关内容</text>
+    </view>
+  </view>
+
+  <!-- 非搜索状态 -->
+  <block wx:if="{{!isSearching}}">
+    <!-- 热门搜索 -->
+    <view class="section">
+      <view class="section__header">
+        <text class="section__icon">🔥</text>
+        <text class="section__title">热门搜索</text>
+      </view>
+      <view class="hot-keywords-list">
+        <view
+          class="hot-keyword-item"
+          wx:for="{{hotKeywords}}"
+          wx:key="*this"
+          data-keyword="{{item}}"
+          bindtap="onHotKeywordTap"
+        >
+          <text class="hot-keyword-item__rank {{index < 3 ? 'hot-keyword-item__rank--hot' : ''}}">{{index + 1}}</text>
+          <text class="hot-keyword-item__text">{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 推荐专题 -->
+    <view class="section">
+      <view class="section__header">
+        <text class="section__icon">🎯</text>
+        <text class="section__title">推荐专题</text>
+      </view>
+      <scroll-view class="topic-scroll" scroll-x enable-flex>
+        <view
+          class="topic-card"
+          wx:for="{{topics}}"
+          wx:key="id"
+          data-topic="{{item}}"
+          bindtap="goToTopic"
+          style="--topic-color: {{item.color}};"
+        >
+          <view class="topic-card__icon">{{item.icon}}</view>
+          <text class="topic-card__title">{{item.title}}</text>
+          <text class="topic-card__subtitle">{{item.subtitle}}</text>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 你知道吗 -->
+    <view class="section">
+      <view class="section__header">
+        <text class="section__icon">🤔</text>
+        <text class="section__title">你知道吗？</text>
+      </view>
+      <view class="knowledge-list">
+        <view
+          class="knowledge-card"
+          wx:for="{{knowledgeCards}}"
+          wx:key="question"
+          data-card="{{item}}"
+          bindtap="onKnowledgeCardTap"
+        >
+          <view class="knowledge-card__header">
+            <text class="knowledge-card__icon">{{item.icon}}</text>
+            <text class="knowledge-card__question">{{item.question}}</text>
+          </view>
+          <text class="knowledge-card__answer text-ellipsis-2">{{item.answer}}</text>
+          <text class="knowledge-card__more">点击查看 →</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

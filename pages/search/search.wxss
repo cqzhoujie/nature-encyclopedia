@@ -1,0 +1,293 @@
+/* 发现页样式 */
+
+.page-search {
+  min-height: 100vh;
+  background: #F5F5F5;
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+}
+
+/* 搜索栏 */
+.search-section {
+  padding: 24rpx 32rpx;
+  background: #FFFFFF;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  background: #F5F5F5;
+  border-radius: 40rpx;
+  padding: 16rpx 24rpx;
+  gap: 12rpx;
+}
+
+.search-icon {
+  font-size: 32rpx;
+}
+
+.search-bar__input {
+  flex: 1;
+  height: 48rpx;
+  font-size: 28rpx;
+  color: #1A1A1A;
+}
+
+.search-placeholder {
+  color: #BBBBBB;
+  font-size: 28rpx;
+}
+
+.search-clear {
+  width: 44rpx;
+  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #D0D0D0;
+}
+
+.clear-icon {
+  font-size: 22rpx;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 搜索结果 */
+.search-results {
+  padding: 16rpx 32rpx;
+}
+
+.search-result-item {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 24rpx;
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.search-result-item:active {
+  background: #F9F9F9;
+}
+
+.search-result-item__emoji {
+  font-size: 56rpx;
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F5F5F5;
+  border-radius: 20rpx;
+  flex-shrink: 0;
+}
+
+.search-result-item__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-result-item__name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1A1A1A;
+  margin-bottom: 4rpx;
+}
+
+.search-result-item__summary {
+  display: block;
+  font-size: 24rpx;
+  color: #999999;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-result-item__arrow {
+  font-size: 36rpx;
+  color: #CCCCCC;
+}
+
+/* 搜索空状态 */
+.search-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 32rpx;
+}
+
+.search-empty__icon {
+  font-size: 64rpx;
+  margin-bottom: 16rpx;
+}
+
+.search-empty__text {
+  font-size: 28rpx;
+  color: #999999;
+}
+
+/* 区块 */
+.section {
+  padding: 24rpx 32rpx 0;
+}
+
+.section__header {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 20rpx;
+}
+
+.section__icon {
+  font-size: 32rpx;
+}
+
+.section__title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1A1A1A;
+}
+
+/* 热门搜索 */
+.hot-keywords-list {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  overflow: hidden;
+}
+
+.hot-keyword-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx;
+  border-bottom: 1rpx solid #F5F5F5;
+  transition: background 0.2s;
+}
+
+.hot-keyword-item:last-child {
+  border-bottom: none;
+}
+
+.hot-keyword-item:active {
+  background: #F9F9F9;
+}
+
+.hot-keyword-item__rank {
+  min-width: 40rpx;
+  height: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #999999;
+  background: #F5F5F5;
+}
+
+.hot-keyword-item__rank--hot {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #FF6B3D, #FF4757);
+}
+
+.hot-keyword-item__text {
+  font-size: 28rpx;
+  color: #333333;
+}
+
+/* 推荐专题 */
+.topic-scroll {
+  white-space: nowrap;
+}
+
+.topic-card {
+  display: inline-flex;
+  flex-direction: column;
+  width: 400rpx;
+  padding: 28rpx;
+  margin-right: 20rpx;
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  border: 2rpx solid #F0F0F0;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  transition: all 0.2s;
+}
+
+.topic-card:active {
+  transform: scale(0.98);
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+}
+
+.topic-card__icon {
+  font-size: 56rpx;
+  margin-bottom: 16rpx;
+}
+
+.topic-card__title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1A1A1A;
+  margin-bottom: 8rpx;
+  white-space: normal;
+}
+
+.topic-card__subtitle {
+  font-size: 24rpx;
+  color: #999999;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+/* 知识卡片 */
+.knowledge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.knowledge-card {
+  padding: 24rpx;
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  transition: all 0.2s;
+}
+
+.knowledge-card:active {
+  background: #F9F9F9;
+  transform: scale(0.98);
+}
+
+.knowledge-card__header {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 12rpx;
+}
+
+.knowledge-card__icon {
+  font-size: 32rpx;
+}
+
+.knowledge-card__question {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1A1A1A;
+}
+
+.knowledge-card__answer {
+  font-size: 26rpx;
+  color: #666666;
+  line-height: 1.6;
+  margin-bottom: 12rpx;
+}
+
+.knowledge-card__more {
+  font-size: 24rpx;
+  color: #07C160;
+  font-weight: 500;
+}
